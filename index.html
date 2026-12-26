@@ -65,7 +65,7 @@
       border-radius: 50%;
     }
 
-    /* 이름 & 서브 타이틀 */
+    /* 고정 영역: 이름 & 서브 타이틀 */
     .profile-name {
       font-size: 1.15rem;
       font-weight: 700;
@@ -122,6 +122,32 @@
       font-variant-numeric: tabular-nums;
     }
 
+    /* 더블클릭 수정 가능한 텍스트 스타일 */
+    .editable {
+      cursor: text;
+      padding: 1px 4px;
+      border-radius: 5px;
+      transition: background-color 0.15s ease;
+    }
+
+    .editable:hover {
+      background-color: #ECEAE4;
+    }
+
+    .editable-input {
+      font-family: inherit;
+      font-size: 0.82rem;
+      font-weight: 600;
+      color: #37352F;
+      background-color: #FFFFFF;
+      border: 1px solid #C0A080;
+      border-radius: 5px;
+      padding: 1px 5px;
+      width: 72px;
+      text-align: right;
+      outline: none;
+    }
+
     /* 생일 D-Day 배지 */
     .dday-badge {
       background-color: #C0A080;
@@ -142,55 +168,120 @@
       <img src="./monkey_profile.png" alt="유나림 프로필">
     </div>
 
-    <!-- 이름 & 나이 요약 -->
+    <!-- 고정 영역: 이름 & 나이/학교 -->
     <div class="profile-name">유나림</div>
     <div class="profile-sub">06년생 · 인천대학교</div>
 
     <div class="divider"></div>
 
-    <!-- 상세 정보 -->
+    <!-- 더블클릭 수정 가능 영역: 생일 / 학년 / 학점 -->
     <div class="info-list">
       <div class="info-row">
         <span class="info-label">🎂 생일</span>
         <span class="info-value">
-          08.17
+          <span class="editable" id="val-bday" title="더블클릭하여 수정 (예: 08.17)">08.17</span>
           <span class="dday-badge" id="bday-dday">D-0</span>
         </span>
       </div>
       <div class="info-row">
-        <span class="info-label">🏫 학교</span>
-        <span class="info-value">인천대학교</span>
+        <span class="info-label">📚 학년</span>
+        <span class="info-value">
+          <span class="editable" id="val-grade" title="더블클릭하여 수정">2학년</span>
+        </span>
       </div>
       <div class="info-row">
-        <span class="info-label">✨ 나이</span>
-        <span class="info-value">06년생</span>
+        <span class="info-label">✨ 학점</span>
+        <span class="info-value">
+          <span class="editable" id="val-gpa" title="더블클릭하여 수정">4.0 / 4.5</span>
+        </span>
       </div>
     </div>
   </div>
 
   <script>
-    // 생일 D-Day 자동 계산 (매년 8월 17일 기준)
-    function updateBirthdayDday() {
-      const birthMonth = 8; // 8월
-      const birthDay = 17;  // 17일
+    // 저장 키 & 기본값
+    const STORAGE_KEY = "narim_profile_data";
+    const defaultData = {
+      bday: "08.17",
+      grade: "2학년",
+      gpa: "4.0 / 4.5"
+    };
+
+    let profileData = JSON.parse(localStorage.getItem(STORAGE_KEY)) || defaultData;
+
+    const bdayEl = document.getElementById("val-bday");
+    const gradeEl = document.getElementById("val-grade");
+    const gpaEl = document.getElementById("val-gpa");
+    const ddayBadge = document.getElementById("bday-dday");
+
+    // 초기 화면 반영
+    bdayEl.textContent = profileData.bday;
+    gradeEl.textContent = profileData.grade;
+    gpaEl.textContent = profileData.gpa;
+
+    // 생일 D-Day 자동 계산
+    function updateBirthdayDday(bdayStr) {
+      const match = bdayStr.match(/(\d{1,2})\s*[./-]\s*(\d{1,2})/);
+      if (!match) {
+        ddayBadge.textContent = "D-?";
+        return;
+      }
+
+      const birthMonth = parseInt(match[1], 10);
+      const birthDay = parseInt(match[2], 10);
 
       const now = new Date();
       const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
       let nextBday = new Date(now.getFullYear(), birthMonth - 1, birthDay);
 
-      // 올해 생일이 이미 지났다면 내년 생일로 설정
       if (nextBday < today) {
         nextBday.setFullYear(now.getFullYear() + 1);
       }
 
-      const diffTime = nextBday - today;
-      const diffDays = Math.ceil(diffTime / (1000 * 60 * 60 * 24));
-
-      const badge = document.getElementById("bday-dday");
-      badge.textContent = diffDays === 0 ? "D-DAY" : `D-${diffDays}`;
+      const diffDays = Math.ceil((nextBday - today) / (1000 * 60 * 60 * 24));
+      ddayBadge.textContent = diffDays === 0 ? "D-DAY" : `D-${diffDays}`;
     }
 
-    updateBirthdayDday();
+    // 더블클릭 인라인 편집 함수
+    function makeEditable(el, key, onSave) {
+      el.addEventListener("dblclick", () => {
+        if (el.querySelector("input")) return;
+
+        const currentVal = el.textContent.trim();
+        const input = document.createElement("input");
+        input.type = "text";
+        input.className = "editable-input";
+        input.value = currentVal;
+
+        el.textContent = "";
+        el.appendChild(input);
+        input.focus();
+        input.select();
+
+        function save() {
+          const newVal = input.value.trim() || currentVal;
+          el.textContent = newVal;
+          profileData[key] = newVal;
+          localStorage.setItem(STORAGE_KEY, JSON.stringify(profileData));
+          if (onSave) onSave(newVal);
+        }
+
+        input.addEventListener("blur", save);
+        input.addEventListener("keydown", (e) => {
+          if (e.key === "Enter") {
+            input.blur();
+          } else if (e.key === "Escape") {
+            el.textContent = currentVal;
+          }
+        });
+      });
+    }
+
+    makeEditable(bdayEl, "bday", updateBirthdayDday);
+    makeEditable(gradeEl, "grade");
+    makeEditable(gpaEl, "gpa");
+
+    updateBirthdayDday(profileData.bday);
   </script>
 </body>
 </html>
