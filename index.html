@@ -1,0 +1,196 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Notion Profile Widget - 유나림</title>
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap');
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      background-color: transparent;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      min-height: 100vh;
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, "Segoe UI", Helvetica, Arial, sans-serif;
+      overflow: hidden;
+    }
+
+    /* 기존 위젯들과 통일된 웜 베이지 카드 */
+    .profile-card {
+      background-color: #F7F6F3;
+      border: 1px solid #E5E2DC;
+      border-radius: 20px;
+      padding: 24px 24px 20px;
+      width: 260px;
+      max-width: 94%;
+      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.02);
+      user-select: none;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+    }
+
+    /* 상단 원형 원숭이 프로필 프레임 */
+    .avatar-ring {
+      width: 84px;
+      height: 84px;
+      border-radius: 50%;
+      border: 2.5px solid #C0A080;
+      background-color: #FFFFFF;
+      padding: 4px;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      overflow: hidden;
+      margin-bottom: 12px;
+      transition: transform 0.25s cubic-bezier(0.34, 1.56, 0.64, 1);
+    }
+
+    .avatar-ring:hover {
+      transform: scale(1.06);
+    }
+
+    .avatar-ring img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      border-radius: 50%;
+    }
+
+    /* 이름 & 서브 타이틀 */
+    .profile-name {
+      font-size: 1.15rem;
+      font-weight: 700;
+      color: #37352F;
+      letter-spacing: 0.02em;
+      margin-bottom: 2px;
+    }
+
+    .profile-sub {
+      font-size: 0.78rem;
+      font-weight: 500;
+      color: #7A756E;
+      margin-bottom: 14px;
+    }
+
+    /* 얇은 구분선 */
+    .divider {
+      width: 100%;
+      height: 1px;
+      background-color: #E5E2DC;
+      margin-bottom: 14px;
+    }
+
+    /* 개인정보 리스트 */
+    .info-list {
+      width: 100%;
+      display: flex;
+      flex-direction: column;
+      gap: 9px;
+    }
+
+    .info-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 0.82rem;
+      color: #37352F;
+    }
+
+    .info-label {
+      color: #7A756E;
+      font-weight: 500;
+      font-size: 0.78rem;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .info-value {
+      font-weight: 600;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      font-variant-numeric: tabular-nums;
+    }
+
+    /* 생일 D-Day 배지 */
+    .dday-badge {
+      background-color: #C0A080;
+      color: #FFFFFF;
+      font-size: 0.68rem;
+      font-weight: 700;
+      padding: 2px 7px;
+      border-radius: 999px;
+      letter-spacing: 0.02em;
+    }
+  </style>
+</head>
+<body>
+
+  <div class="profile-card">
+    <!-- 원숭이 얼굴 프로필 -->
+    <div class="avatar-ring">
+      <img src="./monkey_profile.png" alt="유나림 프로필">
+    </div>
+
+    <!-- 이름 & 나이 요약 -->
+    <div class="profile-name">유나림</div>
+    <div class="profile-sub">06년생 · 인천대학교</div>
+
+    <div class="divider"></div>
+
+    <!-- 상세 정보 -->
+    <div class="info-list">
+      <div class="info-row">
+        <span class="info-label">🎂 생일</span>
+        <span class="info-value">
+          08.17
+          <span class="dday-badge" id="bday-dday">D-0</span>
+        </span>
+      </div>
+      <div class="info-row">
+        <span class="info-label">🏫 학교</span>
+        <span class="info-value">인천대학교</span>
+      </div>
+      <div class="info-row">
+        <span class="info-label">✨ 나이</span>
+        <span class="info-value">06년생</span>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // 생일 D-Day 자동 계산 (매년 8월 17일 기준)
+    function updateBirthdayDday() {
+      const birthMonth = 8; // 8월
+      const birthDay = 17;  // 17일
+
+      const now = new Date();
+      const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+      let nextBday = new Date(now.getFullYear(), birthMonth - 1, birthDay);
+
+      // 올해 생일이 이미 지났다면 내년 생일로 설정
+      if (nextBday < today) {
+        nextBday.setFullYear(now.getFullYear() + 1);
+      }
+
+      const diffTime = nextBday - today;
+      const diffDays = Math.ceil(diffTime / (1000 * 60 * 60 * 24));
+
+      const badge = document.getElementById("bday-dday");
+      badge.textContent = diffDays === 0 ? "D-DAY" : `D-${diffDays}`;
+    }
+
+    updateBirthdayDday();
+  </script>
+</body>
+</html>
